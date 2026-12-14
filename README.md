@@ -35,7 +35,7 @@ There are no dependencies on other modules in this collection.
 | Odometry | `odom` | `nav_msgs/msg/Odometry`, including velocity |
 | Obstacle observations | `scan` | `sensor_msgs/msg/LaserScan`, sensor-data QoS |
 | TF | `map -> odom -> base_link -> sensor frame` | Connected transforms with consistent timestamps |
-| Velocity output | `cmd_vel` | `geometry_msgs/msg/Twist` |
+| Velocity output | `cmd_vel` | `geometry_msgs/msg/TwistStamped` |
 | Single-goal action | `navigate_to_pose` | `nav2_msgs/action/NavigateToPose` |
 | Multiple-goal action | `navigate_through_poses` | `nav2_msgs/action/NavigateThroughPoses` |
 | Waypoint action | `follow_waypoints` | `nav2_msgs/action/FollowWaypoints` |
@@ -48,9 +48,8 @@ the same clock as Nav2.
 Controller and recovery commands feed `cmd_vel_nav`; the velocity smoother
 subscribes to that topic and publishes the configured output, default `cmd_vel`.
 The output must differ from `cmd_vel_nav` to avoid a command feedback loop.
-All three command-producing/consuming nodes explicitly use unstamped `Twist`.
-When changing to `TwistStamped`, set `enable_stamped_cmd_vel` consistently in
-`controller_server`, `behavior_server` and `velocity_smoother`.
+Controller, behavior server and velocity smoother use `TwistStamped` with
+`enable_stamped_cmd_vel: true`, matching the physical STM32 driver on `/cmd_vel`.
 
 The module also installs `velocity_mux`, an optional standalone command arbiter:
 
@@ -220,7 +219,7 @@ NAVIGATION_RUN_SMOKE=1 python3 -m pytest -q \
 
 It publishes a free map, LaserScan, stationary odometry and TF in local domain
 213 under a dedicated namespace, starts the real launch, verifies all seven
-servers are active, computes a path, checks `Twist` output and cancels a goal.
+servers are active, computes a path, checks `TwistStamped` output and cancels a goal.
 It verifies a zero command after cancellation, then shuts down its processes.
 It requires the test dependencies declared in `package.xml` and never connects
 to motor control. Its use of stationary odometry does not test goal completion.
@@ -244,7 +243,7 @@ docker buildx build --platform linux/arm64 \
 ```
 
 Runtime validation must confirm all seven managed servers become active, plugin
-loading succeeds, a path can be planned, a navigation goal produces `Twist`,
+loading succeeds, a path can be planned, a navigation goal produces `TwistStamped`,
 and canceling that goal stops the command. Use synthetic map, scan, odometry
 and TF inputs before connecting motor control. Physical validation must then
 check footprint/limits, obstacle response, goal completion and cancellation,

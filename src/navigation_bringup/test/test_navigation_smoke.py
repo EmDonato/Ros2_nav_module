@@ -15,10 +15,10 @@ import yaml
     reason="Set NAVIGATION_RUN_SMOKE=1 with Nav2 Jazzy installed to run integration checks",
 )
 def test_synthetic_navigation(tmp_path, monkeypatch):
-    """Activate plugins, compute a path, produce Twist and stop after canceling."""
+    """Activate plugins, compute a path, produce TwistStamped and stop after canceling."""
     import rclpy
     from action_msgs.msg import GoalStatus
-    from geometry_msgs.msg import PoseStamped, TransformStamped, Twist
+    from geometry_msgs.msg import PoseStamped, TransformStamped, TwistStamped
     from lifecycle_msgs.msg import State
     from lifecycle_msgs.srv import GetState
     from nav_msgs.msg import OccupancyGrid, Odometry
@@ -116,7 +116,7 @@ def test_synthetic_navigation(tmp_path, monkeypatch):
         node.create_timer(0.05, publish_inputs)
         commands = []
         node.create_subscription(
-            Twist, "commands/nav", lambda msg: commands.append((msg.linear.x, msg.angular.z)), 10
+            TwistStamped, "commands/nav", lambda msg: commands.append((msg.twist.linear.x, msg.twist.angular.z)), 10
         )
         with log_path.open("w", encoding="utf-8") as log:
             process = subprocess.Popen(
@@ -193,7 +193,7 @@ def test_synthetic_navigation(tmp_path, monkeypatch):
                 lambda: any(x >= 0.03 for x, _ in commands), "forward velocity at or above 0.03 m/s"
             )
             publishers = node.get_publishers_info_by_topic(f"/{namespace}/commands/nav")
-            assert publishers and all(p.topic_type == "geometry_msgs/msg/Twist" for p in publishers)
+            assert publishers and all(p.topic_type == "geometry_msgs/msg/TwistStamped" for p in publishers)
             cancel_index = len(commands)
             cancellation = handle.cancel_goal_async()
             wait_for(cancellation.done, "goal cancellation")

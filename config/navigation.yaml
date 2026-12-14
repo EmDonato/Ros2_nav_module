@@ -25,7 +25,7 @@ bt_navigator:
 controller_server:
   ros__parameters:
     use_sim_time: false
-    enable_stamped_cmd_vel: false
+    enable_stamped_cmd_vel: true
     odom_topic: /odom
     controller_frequency: 20.0
     min_x_velocity_threshold: 0.005
@@ -218,7 +218,7 @@ smoother_server:
 behavior_server:
   ros__parameters:
     use_sim_time: false
-    enable_stamped_cmd_vel: false
+    enable_stamped_cmd_vel: true
     local_costmap_topic: local_costmap/costmap_raw
     global_costmap_topic: global_costmap/costmap_raw
     local_footprint_topic: local_costmap/published_footprint
@@ -257,7 +257,7 @@ waypoint_follower:
 velocity_smoother:
   ros__parameters:
     use_sim_time: false
-    enable_stamped_cmd_vel: false
+    enable_stamped_cmd_vel: true
     smoothing_frequency: 30.0
     scale_velocities: false
     feedback: "OPEN_LOOP"

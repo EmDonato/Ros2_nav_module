@@ -45,7 +45,7 @@ def ros_parameters(path, node_name):
 def test_default_config_is_accepted_by_ros():
     navigation.load_configuration(CONFIG)
     params = ros_parameters(CONFIG, "/controller_server")
-    assert params["enable_stamped_cmd_vel"] is False
+    assert params["enable_stamped_cmd_vel"] is True
     assert isinstance(params["FollowPath.plugin"], str) and params["FollowPath.plugin"]
     params = ros_parameters(CONFIG, "/global_costmap/global_costmap")
     assert params["static_layer.map_topic"].lstrip("/") == "map"
