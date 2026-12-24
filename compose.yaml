@@ -11,10 +11,13 @@ services:
       dockerfile: Dockerfile
     network_mode: host
     environment:
+      LD_PRELOAD: libros2_pulse.so
+      ROS_TOPIC_STATS_OUTPUT_FILE: /pulse/navigation.log
       RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
       ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
       ROS_LOCALHOST_ONLY: "0"
     volumes:
+      - /tmp/pulse:/pulse
       - ${PIROBOT_NAV_CONFIG:-./config/navigation.yaml}:/ws/config/navigation.yaml:ro
     command:
       - ros2

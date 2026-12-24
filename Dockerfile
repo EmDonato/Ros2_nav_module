@@ -22,6 +22,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-jazzy-ament-index-python \
     ros-jazzy-launch-ros \
     ros-jazzy-rmw-cyclonedds-cpp \
+    ros-jazzy-ros2-pulse \
     ros-jazzy-nav2-smac-planner \
     ros-jazzy-nav2-common \
     ros-jazzy-nav2-controller \
