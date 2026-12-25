@@ -72,6 +72,9 @@ commands from all sources produce zero. With the button held but stale manual
 velocity, output stays zero instead of allowing autonomous movement.
 `manual_mode: keyboard` grants priority while moving, then releases after `timeout`;
 idle zero messages do not block navigation. `manual_mode: none` selects Nav2 only.
+The mux accepts manual stamps up to 30 ms ahead of its ROS clock to accommodate
+small clock offsets between the joystick host and the robot. It rejects older
+or duplicate stamps and commands older than `timeout`. Keep both clocks in sync.
 Timeouts use a monotonic clock. `selected_source` reports manual/navigation/stop.
 This module's bringup starts the arbiter when `command_mux.ros__parameters.enabled`
 is true. The simulation workspace enables it through a temporary config and wires

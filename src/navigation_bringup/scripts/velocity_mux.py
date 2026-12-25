@@ -26,12 +26,24 @@ class Arbitration:
         self.manual_time = self.nav_time = self.joy_time = float('-inf')
         self.keyboard_time = self.manual_since = float('-inf')
         self.held = False
+        self.last_manual_stamp_ns = None
 
     def joy(self, buttons, now):
         held = 0 <= self.button < len(buttons) and bool(buttons[self.button])
         if held and not self.held:
             self.manual_since = now
         self.held, self.joy_time = held, now
+
+    def receive_stamped_manual(self, command, stamp_ns, ros_now_ns, now):
+        # The joystick may run on another host. Bound clock skew without
+        # extending the monotonic deadman or replaying older commands.
+        age_ns = ros_now_ns - stamp_ns
+        if stamp_ns <= 0 or not -30_000_000 <= age_ns <= self.timeout * 1e9:
+            return
+        if self.last_manual_stamp_ns is not None and stamp_ns <= self.last_manual_stamp_ns:
+            return
+        self.last_manual_stamp_ns = stamp_ns
+        self.receive_manual(command, now)
 
     def receive_manual(self, command, now):
         if not finite(command):
@@ -73,7 +85,6 @@ class VelocityMux(Node):
         if button < 0:
             raise ValueError('enable_button must be nonnegative')
         self.policy = Arbitration(mode, timeout, button)
-        self.max_age = timeout
         self.source = None
         output_qos = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)
         input_qos = QoSProfile(depth=10, reliability=ReliabilityPolicy.BEST_EFFORT)
@@ -89,10 +100,10 @@ class VelocityMux(Node):
         self.policy.receive_navigation(message, time.monotonic())
 
     def manual(self, message):
-        stamp = message.header.stamp.sec + message.header.stamp.nanosec * 1e-9
-        age = self.get_clock().now().nanoseconds * 1e-9 - stamp
-        if 0 <= age <= self.max_age:
-            self.policy.receive_manual(message.twist, time.monotonic())
+        stamp = message.header.stamp
+        self.policy.receive_stamped_manual(
+            message.twist, stamp.sec * 1_000_000_000 + stamp.nanosec,
+            self.get_clock().now().nanoseconds, time.monotonic())
 
     def joy(self, message):
         self.policy.joy(message.buttons, time.monotonic())

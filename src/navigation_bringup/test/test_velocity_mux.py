@@ -79,3 +79,30 @@ class ArbitrationTests(unittest.TestCase):
         self.buttons[9] = 1
         self.policy.joy(self.buttons, 1.1)
         self.assertEqual(self.policy.select(1.11)[1].linear.x, 0.0)
+
+    def test_small_clock_offset_does_not_interrupt_held_joystick(self):
+        self.buttons[9] = 1
+        for i in range(10):
+            now = 1.0 + i * 0.05
+            self.policy.joy(self.buttons, now)
+            ros_ns = 1_000_000_000 + i * 50_000_000
+            self.policy.receive_stamped_manual(velocity(0.1), ros_ns + 18_000_000, ros_ns, now)
+            self.assertEqual(self.policy.select(now)[1].linear.x, 0.1)
+        self.policy.joy(self.buttons, 1.76)
+        self.assertEqual(self.policy.select(1.76)[1].linear.x, 0.0)
+
+    def test_invalid_manual_stamps_do_not_refresh_deadman(self):
+        self.buttons[9] = 1
+        self.policy.joy(self.buttons, 1.0)
+        self.policy.receive_stamped_manual(velocity(0.1), 1_000_000_000, 1_000_000_000, 1.0)
+        for stamp in (0, 800_000_000, 990_000_000, 1_000_000_000, 1_231_000_000):
+            self.policy.receive_stamped_manual(velocity(0.2), stamp, 1_200_000_000, 1.2)
+            self.assertEqual(self.policy.select(1.2)[1].linear.x, 0.1)
+        self.policy.joy(self.buttons, 1.31)
+        self.assertEqual(self.policy.select(1.31)[1].linear.x, 0.0)
+
+    def test_old_command_rejected_even_without_prior_stamp(self):
+        self.buttons[9] = 1
+        self.policy.joy(self.buttons, 1.0)
+        self.policy.receive_stamped_manual(velocity(0.1), 699_000_000, 1_000_000_000, 1.0)
+        self.assertEqual(self.policy.select(1.0)[1].linear.x, 0.0)
